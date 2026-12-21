@@ -19,6 +19,8 @@ const updateInfo = api.callable("update_info");
 const updateCheck = api.callable("update_check");
 const updateInstall = api.callable("update_install");
 const setAutoUpdate = api.callable("set_auto_update");
+const optiInfo = api.callable("opti_info");
+const setOptiPacing = api.callable("set_opti_pacing");
 
 // Tell the backend which game is in front, so it can switch to that game's profile.
 let runningId = "";
@@ -66,6 +68,21 @@ const appDetails = (appid) => new Promise((resolve) => {
     clearTimeout(t); reg?.unregister?.(); resolve(d);
   });
 });
+
+// Shown only for games that have an OptiScaler.ini.
+function OptiSection({ appid }) {
+  const [o, setO] = React.useState(null);
+  React.useEffect(() => { optiInfo(appid).then(setO).catch(() => setO(null)); }, [appid]);
+  if (!o?.found) return null;
+  return h(PanelSection, { title: "OptiScaler" },
+    h(PanelSectionRow, null, h(ToggleField, {
+      label: "Cadencement économe",
+      description: o.pacing === null ? "Demande OptiScaler 0.9.5 ou plus récent."
+        : "La génération d'images FSR attend au lieu de tourner en boucle : la puissance va à la puce graphique. Prend effet au prochain lancement du jeu.",
+      checked: !!o.pacing, disabled: o.pacing === null,
+      onChange: (v) => setOptiPacing(appid, v).then(setO),
+    })));
+}
 
 function ProtonSection({ appid }) {
   const [d, setD] = React.useState(null);
@@ -345,6 +362,7 @@ function Content() {
         onChange: (v) => setGameProfile(v).then(setS),
       })),
     ),
+    steamGame && h(OptiSection, { appid: s.game }),
     steamGame ? h(ProtonSection, { appid: s.game })
       : h(PanelSection, { title: "ProtonDB" }, row(h("div", { style: { fontSize: 12, color: "#8b929a" } },
         s.game ? "Disponible pour les jeux Steam uniquement." : "Lance un jeu Steam pour voir ses suggestions."))),

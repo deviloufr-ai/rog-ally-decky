@@ -1,6 +1,6 @@
 {
   "name": "rog-ally-decky",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "description": "ROG Ally controls for Decky Loader",
   "type": "module",
   "license": "MIT"

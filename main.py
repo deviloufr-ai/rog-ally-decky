@@ -18,6 +18,7 @@ import time
 import decky
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import optiscaler  # noqa: E402
 import protondb  # noqa: E402
 import updater  # noqa: E402
 
@@ -647,6 +648,22 @@ class Plugin:
 
     async def pdb_merge(self, current, toks):
         return protondb.merge(current, [str(t) for t in toks][:20])
+
+    # ---------- OptiScaler: low-CPU frame-gen pacing, per game ----------
+    def _opti_ini(self, appid):
+        import pwd
+        return optiscaler.find_ini(os.path.join(pwd.getpwuid(1000).pw_dir, ".local/share/Steam"), appid)
+
+    async def opti_info(self, appid):
+        path = await asyncio.get_running_loop().run_in_executor(None, self._opti_ini, appid)
+        return {"found": bool(path), "pacing": optiscaler.pacing(path) if path else None}
+
+    async def set_opti_pacing(self, appid, on):
+        path = await asyncio.get_running_loop().run_in_executor(None, self._opti_ini, appid)
+        if not path or optiscaler.pacing(path) is None:
+            return {"found": bool(path), "pacing": None}
+        decky.logger.info(f"OptiScaler pacing {'on' if on else 'off'}: {path}")
+        return {"found": True, "pacing": optiscaler.set_pacing(path, bool(on))}
 
     # ---------- lifecycle ----------
     async def _main(self):
