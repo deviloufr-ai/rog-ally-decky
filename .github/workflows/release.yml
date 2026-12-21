@@ -1,0 +1,31 @@
+name: release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tag matches plugin.json version
+        run: |
+          v=$(python3 -c "import json;print(json.load(open('plugin.json'))['version'])")
+          test "v$v" = "$GITHUB_REF_NAME" || { echo "tag $GITHUB_REF_NAME != plugin.json $v"; exit 1; }
+      - name: Tests
+        run: |
+          python3 test_main.py
+          python3 test_protondb.py
+          python3 test_updater.py
+          node --check dist/index.js
+      - name: Build zip and checksum
+        run: |
+          mkdir rog-ally
+          cp -r dist main.py protondb.py updater.py plugin.json package.json LICENSE README.md rog-ally/
+          zip -r rog-ally.zip rog-ally
+          sha256sum rog-ally.zip > rog-ally.zip.sha256
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" rog-ally.zip rog-ally.zip.sha256 --title "$GITHUB_REF_NAME" --generate-notes

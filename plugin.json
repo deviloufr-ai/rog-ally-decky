@@ -1,0 +1,12 @@
+{
+  "name": "ROG Ally",
+  "author": "deviloufr-ai",
+  "flags": ["root"],
+  "api_version": 1,
+  "version": "0.8.0",
+  "publish": {
+    "tags": ["rog-ally", "tdp", "rgb", "root"],
+    "description": "TDP, profil, CPU, GPU, lumières RGB et limite de batterie pour la ROG Ally.",
+    "image": ""
+  }
+}
